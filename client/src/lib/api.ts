@@ -1,4 +1,6 @@
-const BASE = `${import.meta.env.VITE_API_URL}/api`;
+const viaViteProxy = import.meta.env.VITE_API_VIA_VITE_PROXY === 'true';
+const apiOrigin = import.meta.env.VITE_API_URL?.trim() ?? '';
+const BASE = viaViteProxy || !apiOrigin ? '/api' : `${apiOrigin}/api`;
 
 export interface DailyLog {
 	id: string;
