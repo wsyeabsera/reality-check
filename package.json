@@ -2,6 +2,11 @@
   "name": "reality-check",
   "private": true,
   "workspaces": ["client", "server"],
+  "scripts": {
+    "tunnel": "bash scripts/tunnel.sh dev",
+    "tunnel:dev": "bash scripts/tunnel.sh dev",
+    "tunnel:prod": "bash scripts/tunnel.sh prod"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.4.12"
   }

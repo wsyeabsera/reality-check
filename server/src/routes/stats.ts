@@ -21,7 +21,12 @@ statsRoutes.get('/feedback', async (c) => {
 
 	if (logs.length < 2) return c.json({ statements: [] });
 
-	const [today, yesterday, ...history] = logs;
+	const today = logs[0];
+	const yesterday = logs[1];
+	if (today === undefined || yesterday === undefined) {
+		return c.json({ statements: [] });
+	}
+	const history = logs.slice(2);
 	const statements: string[] = [];
 
 	// sleep vs yesterday
@@ -83,9 +88,7 @@ statsRoutes.get('/feedback', async (c) => {
 			const avgFocusClean = cleanDays.reduce((s, l) => s + l.focusHours, 0) / cleanDays.length;
 			const gap = +(avgFocusClean - avgFocusSmoke).toFixed(1);
 			if (gap >= 1) {
-				statements.push(
-					`Your focus averages ${gap}h higher on days you don't smoke.`
-				);
+				statements.push(`Your focus averages ${gap}h higher on days you don't smoke.`);
 			}
 		}
 	}
