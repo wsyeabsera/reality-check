@@ -57,7 +57,7 @@ The core log. One row per day.
 | was_worth_it | boolean | nullable, only set if smoked = true |
 | mood | integer | 1–10 |
 | focus_hours | real | |
-| sleep_hours | real | |
+| sleep_hours | real | nullable — filled via PATCH the following morning |
 | social | text | enum: none / low / good |
 | exercise | text | enum: none / light / solid |
 | alcohol | text | enum: none / light / heavy |
@@ -93,7 +93,7 @@ V2 only. On-demand urge logging.
 
 Fields are fixed. No user configuration.
 
-Tracked per day: smoked, was_worth_it, smoke_count, mood, focus_hours, sleep_hours, social, exercise, alcohol, ate, note.
+Tracked per day: smoked, was_worth_it, smoke_count, mood, focus_hours, social, exercise, alcohol, ate, note. Sleep is logged retroactively the next morning via `PATCH /api/log/:date`.
 
 V1 features: daily check-in, instant post-log feedback, weekly table view.
 V1 is done when I have used it for 7 consecutive real days.

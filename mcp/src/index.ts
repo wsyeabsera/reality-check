@@ -121,7 +121,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 							smokeRate: logs.length ? +(smokeLogs.length / logs.length).toFixed(2) : null,
 							avgMood: avg(logs.map((l) => l.mood)),
 							avgFocusHours: avg(logs.map((l) => l.focusHours)),
-							avgSleepHours: avg(logs.map((l) => l.sleepHours)),
+							avgSleepHours: avg(logs.map((l) => l.sleepHours).filter((v): v is number => v != null)),
 							moodOnSmokeDays: avg(smokeLogs.map((l) => l.mood)),
 							moodOnCleanDays: avg(cleanLogs.map((l) => l.mood)),
 							exercise: {

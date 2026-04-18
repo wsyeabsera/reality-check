@@ -30,11 +30,13 @@ statsRoutes.get('/feedback', async (c) => {
 	const statements: string[] = [];
 
 	// sleep vs yesterday
-	const sleepDiff = +(today.sleepHours - yesterday.sleepHours).toFixed(1);
-	if (Math.abs(sleepDiff) >= 0.5) {
-		statements.push(
-			`You slept ${Math.abs(sleepDiff)}h ${sleepDiff > 0 ? 'more' : 'less'} than yesterday.`
-		);
+	if (today.sleepHours != null && yesterday.sleepHours != null) {
+		const sleepDiff = +(today.sleepHours - yesterday.sleepHours).toFixed(1);
+		if (Math.abs(sleepDiff) >= 0.5) {
+			statements.push(
+				`You slept ${Math.abs(sleepDiff)}h ${sleepDiff > 0 ? 'more' : 'less'} than yesterday.`
+			);
+		}
 	}
 
 	// focus vs yesterday
@@ -93,9 +95,13 @@ statsRoutes.get('/feedback', async (c) => {
 		}
 	}
 
-	// sleep streak: consecutive low sleep
+	// sleep streak: consecutive low sleep (null breaks the streak)
 	const recentSleep = [today, yesterday, ...history].slice(0, 4);
-	const lowSleepStreak = recentSleep.filter((l) => l.sleepHours < 6).length;
+	let lowSleepStreak = 0;
+	for (const l of recentSleep) {
+		if (l.sleepHours != null && l.sleepHours < 6) lowSleepStreak++;
+		else break;
+	}
 	if (lowSleepStreak >= 3) {
 		statements.push(`You've slept under 6h for ${lowSleepStreak} days in a row.`);
 	}

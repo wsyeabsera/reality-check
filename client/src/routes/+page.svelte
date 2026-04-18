@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { getToday, saveLog } from '$lib/api';
+	import { getToday, saveLog, patchSleep } from '$lib/api';
 	import { theme, toggleTheme } from '$lib/theme.svelte';
 
 	let loading = $state(true);
@@ -12,8 +12,10 @@
 	let wasWorthIt = $state<boolean | null>(null);
 	let smokeCount = $state(1);
 	let mood = $state(5);
-	let sleepHours = $state(7);
 	let focusHours = $state(3);
+	let pendingSleepDate = $state<string | null>(null);
+	let nightSleep = $state(7);
+	let sleepSubmitting = $state(false);
 	let social = $state<'none' | 'low' | 'good'>('none');
 	let exercise = $state<'none' | 'light' | 'solid'>('none');
 	let alcohol = $state<'none' | 'light' | 'heavy'>('none');
@@ -28,13 +30,12 @@
 	});
 
 	onMount(async () => {
-		const { log, mode: m } = await getToday();
+		const { log, mode: m, pendingSleepDate: psd } = await getToday();
 		if (log) {
 			smoked = log.smoked;
 			wasWorthIt = log.wasWorthIt;
 			smokeCount = log.smokeCount ?? 1;
 			mood = log.mood;
-			sleepHours = log.sleepHours;
 			focusHours = log.focusHours;
 			social = log.social;
 			exercise = log.exercise;
@@ -42,6 +43,7 @@
 			ate = log.ate;
 			note = log.note ?? '';
 		}
+		pendingSleepDate = psd;
 		mode = m === 'edit' ? 'edit' : 'new';
 		loading = false;
 	});
@@ -56,7 +58,6 @@
 				smokeCount: smoked ? smokeCount : null,
 				mood,
 				focusHours,
-				sleepHours,
 				social,
 				exercise,
 				alcohol,
@@ -69,13 +70,22 @@
 		}
 	}
 
-	function step(field: 'sleep' | 'focus' | 'smoke', delta: number) {
-		if (field === 'sleep')
-			sleepHours = Math.max(0, Math.min(24, +(sleepHours + delta).toFixed(1)));
-		else if (field === 'focus')
+	function step(field: 'focus' | 'smoke', delta: number) {
+		if (field === 'focus')
 			focusHours = Math.max(0, Math.min(24, +(focusHours + delta).toFixed(1)));
 		else
 			smokeCount = Math.max(1, Math.min(50, smokeCount + delta));
+	}
+
+	async function submitSleep() {
+		if (!pendingSleepDate) return;
+		sleepSubmitting = true;
+		try {
+			await patchSleep(pendingSleepDate, nightSleep);
+			pendingSleepDate = null;
+		} finally {
+			sleepSubmitting = false;
+		}
 	}
 </script>
 
@@ -101,6 +111,25 @@
 			<div class="text-sm text-zinc-400">&nbsp;</div>
 		{:else}
 			<p class="mb-2 text-sm text-zinc-400 dark:text-zinc-500">{dateLabel}</p>
+
+			{#if pendingSleepDate}
+				<div class="mb-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 flex flex-col gap-2">
+					<p class="field-label">Last night's sleep</p>
+					<div class="flex items-center gap-2">
+						<div class="stepper flex-1">
+							<button type="button" class="stepper-btn" onclick={() => (nightSleep = Math.max(0, +(nightSleep - 0.5).toFixed(1)))}>−</button>
+							<span class="w-12 text-center font-mono text-sm tabular-nums">{nightSleep}h</span>
+							<button type="button" class="stepper-btn" onclick={() => (nightSleep = Math.min(24, +(nightSleep + 0.5).toFixed(1)))}>+</button>
+						</div>
+						<button
+							type="button"
+							disabled={sleepSubmitting}
+							onclick={submitSleep}
+							class="rounded-lg bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 px-3 py-2 text-sm disabled:opacity-40"
+						>Log it</button>
+					</div>
+				</div>
+			{/if}
 
 			<form
 				onsubmit={(e) => {
@@ -177,23 +206,13 @@
 					</div>
 				</div>
 
-				<!-- sleep + focus -->
-				<div class="grid grid-cols-2 gap-2.5">
-					<div class="flex flex-col gap-1">
-						<label class="field-label">Sleep</label>
-						<div class="stepper">
-							<button type="button" class="stepper-btn" onclick={() => step('sleep', -0.5)}>−</button>
-							<span class="w-12 text-center font-mono text-sm tabular-nums">{sleepHours}h</span>
-							<button type="button" class="stepper-btn" onclick={() => step('sleep', 0.5)}>+</button>
-						</div>
-					</div>
-					<div class="flex flex-col gap-1">
-						<label class="field-label">Focus</label>
-						<div class="stepper">
-							<button type="button" class="stepper-btn" onclick={() => step('focus', -0.5)}>−</button>
-							<span class="w-12 text-center font-mono text-sm tabular-nums">{focusHours}h</span>
-							<button type="button" class="stepper-btn" onclick={() => step('focus', 0.5)}>+</button>
-						</div>
+				<!-- focus -->
+				<div class="flex flex-col gap-1">
+					<label class="field-label">Focus</label>
+					<div class="stepper">
+						<button type="button" class="stepper-btn" onclick={() => step('focus', -0.5)}>−</button>
+						<span class="w-12 text-center font-mono text-sm tabular-nums">{focusHours}h</span>
+						<button type="button" class="stepper-btn" onclick={() => step('focus', 0.5)}>+</button>
 					</div>
 				</div>
 
