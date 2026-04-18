@@ -47,3 +47,30 @@ export async function getFeedback(): Promise<{ statements: string[] }> {
 export async function getWeek(): Promise<{ logs: DailyLog[] }> {
 	return json(await fetch(`${BASE}/stats/week`));
 }
+
+export interface PatternInsight {
+	id: string;
+	type: string;
+	content: string;
+	supportingData: unknown;
+	generatedAt: string;
+	daysAnalyzed: number;
+}
+
+export async function getInsights(): Promise<{ insights: PatternInsight[] }> {
+	return json(await fetch(`${BASE}/insights`));
+}
+
+export async function logTrigger(data: {
+	triggerType: 'bored' | 'stressed' | 'alone' | 'habit';
+	didSmoke?: boolean | null;
+	note?: string | null;
+}): Promise<void> {
+	await json(
+		await fetch(`${BASE}/triggers`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(data),
+		})
+	);
+}

@@ -4,43 +4,44 @@
 
 ```
 reality-check/
-├── apps/
-│   ├── web/          # Svelte 5 frontend
-│   └── server/       # Bun + tRPC backend
-├── packages/
-│   └── db/           # Drizzle schema + migrations (shared)
-├── mcp/              # MCP server (separate process, V2)
+├── client/           # Svelte 5 + SvelteKit frontend
+├── server/           # Bun + Hono backend
+├── mcp/              # MCP server — Claude analysis tooling (V2)
 ├── docs/
 ├── CLAUDE.md
-└── biome.json
+├── biome.json
+└── package.json      # Bun workspace root
 ```
 
 ---
 
-## Frontend — `apps/web`
+## Frontend — `client/`
 
 **Runtime:** Bun  
 **Framework:** Svelte 5 (Runes)  
-**Routing:** TanStack Router (file-based)  
-**Styling:** Tailwind v4 + shadcn-svelte  
+**Routing:** SvelteKit (file-based)  
+**Styling:** Tailwind v4  
 **Linting:** Biome  
 
 ### Route Structure
 
 ```
 src/routes/
-├── index.svelte          # Daily check-in (V1 main screen)
-├── feedback.svelte       # Post-submit instant feedback
-├── week.svelte           # Weekly table view
-└── mirror.svelte         # Reality Mirror — pattern insights (V2)
+├── +page.svelte          # Daily check-in (main screen)
+├── feedback/
+│   └── +page.svelte      # Post-submit instant feedback
+├── week/
+│   └── +page.svelte      # Weekly table view
+└── mirror/
+    └── +page.svelte      # Reality Mirror — pattern insights (V2)
 ```
 
 ### Theme
 
-- Dark and light mode via Tailwind v4 `@theme` and CSS variables
-- Theme persisted to `localStorage`
+- Class-based dark mode via `@custom-variant dark (&:where(.dark, .dark *))`
+- `initTheme()` reads `localStorage` then falls back to `prefers-color-scheme`
+- `toggleTheme()` writes `localStorage` and toggles `.dark` class on `<html>`
 - Toggle accessible from all screens
-- Mobile-first breakpoints: base = phone, `md:` = desktop
 
 ### State Management
 
@@ -48,90 +49,84 @@ Svelte 5 Runes only — no external state library. `$state`, `$derived`, `$effec
 
 ---
 
-## Backend — `apps/server`
+## Backend — `server/`
 
 **Runtime:** Bun  
-**API:** tRPC (no REST routes)  
+**Framework:** Hono  
 **ORM:** Drizzle ORM  
-**Database:** Turso (libSQL)  
+**Database:** SQLite (local file, dev and prod separated by env)  
 
-### tRPC Router Structure
+### Dev / Prod Split
+
+- `bun --env-file .env.development --hot src/index.ts` for dev
+- `bun --env-file .env.production src/index.ts` for prod
+- Dev DB: `reality-check-dev.db`, Prod DB: `reality-check-prod.db`
+
+### Route Structure
 
 ```
-src/router/
-├── log.ts         # createLog, getToday, updateLog
-├── stats.ts       # getWeek, getInstantFeedback, getSummary
-└── insights.ts    # getInsights, clearInsights (V2)
+src/routes/
+├── log.ts      # GET /api/log/today, POST /api/log
+└── stats.ts    # GET /api/stats/week, GET /api/stats/feedback
 ```
 
-### Key Procedures
+### Key Endpoints
 
-#### `log.createLog`
-- Input: all `daily_logs` fields
-- Validates one log per date (upsert on conflict)
-- Returns the saved row
+#### `GET /api/log/today`
+- Returns today's log if it exists (`mode: "edit"`)
+- Returns yesterday's log if no entry today (`mode: "prefill"`)
+- Returns `null` log if no data at all (`mode: "prefill"`)
 
-#### `log.getToday`
-- Returns today's log if it exists (for pre-fill and edit mode)
-- Returns yesterday's values if no log today yet (for pre-fill)
+#### `POST /api/log`
+- Upserts by date — creates or updates today's row
+- Zod-validated input
 
-#### `stats.getInstantFeedback`
-- Called after submit
-- Returns 2–4 comparison statements as plain strings
-- Computes against last 7 days of `daily_logs`
-- Example output: `["You slept 1.5h less than yesterday", "Focus was up 2h from your 7-day average"]`
+#### `GET /api/stats/feedback`
+- Returns 2–6 plain-text comparison statements
+- Computed against last 7 days of `daily_logs`
 
-#### `stats.getWeek`
-- Returns last 7 `daily_logs` rows ordered by date desc
-- Used by the weekly table view
-
-#### `insights.getInsights` (V2)
-- Returns all rows from `pattern_insights` ordered by `generated_at` desc
+#### `GET /api/stats/week`
+- Returns last 7 logged `daily_logs` rows ordered by date desc
 
 ---
 
-## Database — `packages/db`
+## Database
 
-**Driver:** `@libsql/client` (Turso)  
-**ORM:** Drizzle ORM  
-**Migrations:** Drizzle Kit  
+**Driver:** Drizzle ORM + `bun:sqlite`  
+**Migrations:** `drizzle-kit push` (push-based, no migration files committed)  
 
 ### Schema
 
 ```typescript
-// daily_logs
 export const dailyLogs = sqliteTable('daily_logs', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-  date: text('date').notNull().unique(), // ISO date string YYYY-MM-DD
+  date: text('date').notNull().unique(),      // YYYY-MM-DD
   smoked: integer('smoked', { mode: 'boolean' }).notNull(),
   wasWorthIt: integer('was_worth_it', { mode: 'boolean' }),
-  mood: integer('mood').notNull(),        // 1–10
+  mood: integer('mood').notNull(),            // 1–10
   focusHours: real('focus_hours').notNull(),
   sleepHours: real('sleep_hours').notNull(),
-  social: text('social').notNull(),       // none | low | good
-  exercise: text('exercise').notNull(),   // none | light | solid
-  alcohol: text('alcohol').notNull(),     // none | light | heavy
+  social: text('social').notNull(),           // none | low | good
+  exercise: text('exercise').notNull(),       // none | light | solid
+  alcohol: text('alcohol').notNull(),         // none | light | heavy
+  ate: text('ate').notNull().default('okay'), // poor | okay | good
+  smokeCount: integer('smoke_count'),         // nullable, only when smoked = true
   note: text('note'),
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .$defaultFn(() => new Date()),
+  createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
 
-// pattern_insights
 export const patternInsights = sqliteTable('pattern_insights', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-  type: text('type').notNull(),           // smoking_trigger | mood_correlation | focus_pattern | risk_score | ...
-  content: text('content').notNull(),     // human-readable insight
-  supportingData: text('supporting_data', { mode: 'json' }), // raw stats
-  generatedAt: integer('generated_at', { mode: 'timestamp' })
-    .$defaultFn(() => new Date()),
+  type: text('type').notNull(),               // smoking_trigger | mood_correlation | focus_pattern | risk_score | ...
+  content: text('content').notNull(),         // human-readable insight Claude writes
+  supportingData: text('supporting_data', { mode: 'json' }),
+  generatedAt: integer('generated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
   daysAnalyzed: integer('days_analyzed').notNull(),
 });
 
-// trigger_events (V2)
 export const triggerEvents = sqliteTable('trigger_events', {
   id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
-  loggedAt: integer('logged_at', { mode: 'timestamp' })
-    .$defaultFn(() => new Date()),
+  loggedAt: integer('logged_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
   triggerType: text('trigger_type').notNull(), // bored | stressed | alone | habit
   didSmoke: integer('did_smoke', { mode: 'boolean' }),
   note: text('note'),
@@ -143,13 +138,33 @@ export const triggerEvents = sqliteTable('trigger_events', {
 ## MCP Server — `mcp/`
 
 **Runtime:** Bun  
-**Protocol:** Model Context Protocol (MCP)  
+**Package:** Own Bun workspace package with its own `package.json`  
+**SDK:** `@modelcontextprotocol/sdk`  
+**Transport:** stdio (Claude Code connects via subprocess)  
 **Trigger:** Always manual — I ask Claude to run analysis  
+
+### Registration
+
+Registered in `.claude/settings.json` (gitignored) so Claude Code picks it up:
+
+```json
+{
+  "mcpServers": {
+    "reality-check": {
+      "command": "bun",
+      "args": ["run", "mcp/src/index.ts"],
+      "env": {
+        "DATABASE_URL": "file:./server/reality-check-dev.db"
+      }
+    }
+  }
+}
+```
 
 ### Purpose
 
-Expose `daily_logs` and `pattern_insights` to Claude Code so Claude can:
-1. Read my behavior data
+Expose `daily_logs`, `pattern_insights`, and `trigger_events` to Claude Code so Claude can:
+1. Read behavior data
 2. Analyze patterns
 3. Write insights back to the DB
 
@@ -160,10 +175,10 @@ The app has zero AI logic. All intelligence lives in Claude's analysis, written 
 #### `get_logs`
 ```typescript
 // Input
-{ days: number } // how many days back to fetch, max 365
+{ days: number } // max 365
 
 // Output
-DailyLog[] // array of daily_logs rows
+DailyLog[]
 ```
 
 #### `get_summary_stats`
@@ -173,7 +188,7 @@ DailyLog[] // array of daily_logs rows
 
 // Output
 {
-  smokeRate: number,        // 0–1
+  smokeRate: number,
   avgMood: number,
   avgFocusHours: number,
   avgSleepHours: number,
@@ -189,13 +204,13 @@ DailyLog[] // array of daily_logs rows
 // Input
 {
   type: string,
-  content: string,          // the human-readable insight Claude writes
-  supportingData: object,   // the stats backing the claim
+  content: string,
+  supportingData: object,
   daysAnalyzed: number,
 }
 
 // Output
-{ id: string } // the inserted row id
+{ id: string }
 ```
 
 #### `get_insights`
@@ -203,10 +218,19 @@ DailyLog[] // array of daily_logs rows
 // Input: none
 
 // Output
-PatternInsight[] // all rows from pattern_insights
+PatternInsight[] // all rows, ordered by generatedAt desc
 ```
 
-#### `get_trigger_events` (V2)
+#### `delete_insight`
+```typescript
+// Input
+{ id: string }
+
+// Output
+{ deleted: boolean }
+```
+
+#### `get_trigger_events` (Phase 6)
 ```typescript
 // Input
 { days: number }
@@ -215,7 +239,13 @@ PatternInsight[] // all rows from pattern_insights
 TriggerEvent[]
 ```
 
-### Example Claude Interaction
+### Insight Rules
+
+- Insights are **permanent** — no auto-expiry, no bulk clear
+- Deletion is per-insight via `delete_insight` — only when a specific insight is stale or wrong
+- The app UI never exposes a delete button
+
+### Example Interaction
 
 ```
 Me: Analyze my last 30 days and write insights about my smoking triggers.
@@ -238,26 +268,24 @@ Claude:
 ## Local Development
 
 ```bash
-# Install dependencies
+# Install all workspace deps
 bun install
 
-# Run DB migrations
-bun run db:migrate
+# Push schema to dev DB
+cd server && bun run db:push
 
-# Start backend
-bun run dev:server   # port 3001
+# Start backend (dev)
+cd server && bun run dev   # port 3001
 
-# Start frontend
-bun run dev:web      # port 5173
+# Start frontend (dev)
+cd client && bun run dev   # port 5173
 
-# Start MCP server (V2, only when using Claude for analysis)
-bun run mcp
+# Run MCP server (V2 — only when doing analysis with Claude)
+cd mcp && bun run start
 ```
 
 ---
 
 ## Deployment
 
-Hosted on personal server. Frontend served as static build. Backend as a persistent Bun process. No Docker required initially — direct Bun process management.
-
-Port-forwarding handled externally. Not a concern during development.
+Hosted locally. Frontend served as static build. Backend as a persistent Bun process. No Docker.

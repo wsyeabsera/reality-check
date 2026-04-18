@@ -1,7 +1,7 @@
 {
   "name": "reality-check",
   "private": true,
-  "workspaces": ["client", "server"],
+  "workspaces": ["client", "server", "mcp"],
   "scripts": {
     "tunnel": "bash scripts/tunnel.sh dev",
     "tunnel:dev": "bash scripts/tunnel.sh dev",
