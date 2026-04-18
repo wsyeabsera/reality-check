@@ -6,3 +6,84 @@
   --font-sans: ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", monospace;
 }
+
+.field-label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgb(161 161 170);
+}
+.dark .field-label {
+  color: rgb(113 113 122);
+}
+
+.seg-group {
+  display: flex;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid rgb(228 228 231);
+}
+.dark .seg-group {
+  border-color: rgb(39 39 42);
+}
+
+.seg-btn {
+  flex: 1;
+  padding: 0.4rem 0;
+  font-size: 0.8125rem;
+  text-align: center;
+  transition: background-color 0.1s, color 0.1s;
+  border-right: 1px solid rgb(228 228 231);
+}
+.dark .seg-btn {
+  border-right-color: rgb(39 39 42);
+}
+.seg-btn:last-child {
+  border-right: none;
+}
+
+.seg-active {
+  background: rgb(24 24 27);
+  color: rgb(250 250 250);
+}
+.dark .seg-active {
+  background: rgb(250 250 250);
+  color: rgb(24 24 27);
+}
+
+.seg-inactive {
+  background: rgb(244 244 245);
+  color: rgb(113 113 122);
+}
+.dark .seg-inactive {
+  background: rgb(24 24 27);
+  color: rgb(113 113 122);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid rgb(228 228 231);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: rgb(244 244 245);
+}
+.dark .stepper {
+  border-color: rgb(39 39 42);
+  background: rgb(24 24 27);
+}
+
+.stepper-btn {
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  color: rgb(113 113 122);
+  transition: background-color 0.1s;
+}
+.stepper-btn:hover {
+  background: rgb(228 228 231);
+}
+.dark .stepper-btn:hover {
+  background: rgb(39 39 42);
+}

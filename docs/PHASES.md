@@ -11,16 +11,14 @@ Build the minimum that makes daily use possible. Don't add the next feature unti
 **Goal:** Project runs locally end-to-end. Nothing useful yet, but the skeleton is wired.
 
 **Done when:**
-- [ ] Bun monorepo initialized (frontend + backend packages)
-- [ ] Svelte 5 + TanStack Router renders a single placeholder page
-- [ ] Tailwind v4 applied, dark/light mode toggle works
-- [ ] Biome configured and passing
-- [ ] Bun backend with tRPC running on a port
-- [ ] Drizzle + Turso connected, migrations run
-- [ ] All three tables created in the DB
-- [ ] One dummy tRPC ping procedure works end-to-end
-
-**What NOT to do yet:** No real UI components, no business logic.
+- [x] Bun monorepo initialized (client + server packages)
+- [x] Svelte 5 + SvelteKit renders a single placeholder page
+- [x] Tailwind v4 applied, dark/light mode toggle works
+- [x] Biome configured and passing
+- [x] Bun backend with Hono running on port 3001
+- [x] Drizzle + local SQLite connected, `db:push` works
+- [x] All three tables created in the DB
+- [x] One dummy endpoint works end-to-end
 
 ---
 
@@ -29,16 +27,14 @@ Build the minimum that makes daily use possible. Don't add the next feature unti
 **Goal:** I can log a day and it saves to the DB.
 
 **Done when:**
-- [ ] Single-screen check-in form renders on mobile without scrolling
-- [ ] All fields present: smoked, mood, focus_hours, sleep_hours, social, exercise, alcohol, note
-- [ ] Conditional field: if smoked = yes → "was it worth it?" appears
-- [ ] Yesterday's values pre-filled on load
-- [ ] Submit saves a row to `daily_logs`
-- [ ] Duplicate prevention: if today already logged, show the existing entry in edit mode
-- [ ] Dark and light mode both look correct on mobile
-- [ ] Form is usable in under 30 seconds
-
-**What NOT to do yet:** No feedback screen, no stats, no patterns.
+- [x] Single-screen check-in form renders on mobile without scrolling
+- [x] All fields present: smoked, was_worth_it, smoke_count, mood, focus_hours, sleep_hours, social, exercise, alcohol, ate, note
+- [x] Conditional fields: if smoked = yes → "was it worth it?" and "how many" appear
+- [x] Yesterday's values pre-filled on load
+- [x] Submit saves a row to `daily_logs`
+- [x] Duplicate prevention: if today already logged, show edit mode
+- [x] Dark and light mode both look correct on mobile
+- [x] Form is usable in under 30 seconds
 
 ---
 
@@ -47,16 +43,11 @@ Build the minimum that makes daily use possible. Don't add the next feature unti
 **Goal:** After logging, I see an honest comparison to recent history.
 
 **Done when:**
-- [ ] Post-submit screen shows 2–4 comparisons, e.g.:
-  - "You slept 1.5h less than yesterday"
-  - "Focus was up 2h from your 7-day average"
-  - "Last time your mood was this low, you smoked later that day"
-- [ ] Comparisons are generated from real `daily_logs` data via tRPC query
-- [ ] No motivational language — plain factual statements only
-- [ ] Mobile layout is clean, no overflow
-- [ ] "Done" or "Back" returns to check-in (which now shows today's log in view mode)
-
-**What NOT to do yet:** No weekly report, no pattern insights table.
+- [x] Post-submit screen shows 2–6 comparisons
+- [x] Comparisons generated from real `daily_logs` data via GET /api/stats/feedback
+- [x] No motivational language — plain factual statements only
+- [x] Mobile layout is clean, no overflow
+- [x] "Back" returns to check-in
 
 ---
 
@@ -65,13 +56,10 @@ Build the minimum that makes daily use possible. Don't add the next feature unti
 **Goal:** I can see the last 7 days at a glance and spot patterns visually.
 
 **Done when:**
-- [ ] Table shows last 7 days: Day / Mood / Smoke / Focus / Sleep
-- [ ] Smoking days visually distinct (no color fluff — bold or indicator only)
-- [ ] Missing days shown clearly: "No log"
-- [ ] Mobile-readable (horizontal scroll on table is acceptable here)
-- [ ] Accessible from a nav item or button on the check-in screen
-
-**What NOT to do yet:** No charts, no monthly view.
+- [x] Table shows last 7 days with all fields
+- [x] Missing days shown clearly with dimmed row
+- [x] Mobile-readable
+- [x] Accessible from check-in screen
 
 ---
 
@@ -79,7 +67,7 @@ Build the minimum that makes daily use possible. Don't add the next feature unti
 
 **Done when I have logged 7 real consecutive days using only the above features.**
 
-No new features until this milestone is hit. If something is annoying during those 7 days, fix it. If something is missing, note it for V2.
+No new features until this milestone is hit.
 
 ---
 
@@ -87,14 +75,23 @@ No new features until this milestone is hit. If something is annoying during tho
 
 **Goal:** Claude can read my data and write pattern insights via tools.
 
+**Package:** `mcp/` — own Bun workspace package, separate from `client/` and `server/`.
+
 **Done when:**
-- [ ] MCP server running as a separate Bun process
-- [ ] Tool: `get_logs(days: number)` — returns last N days of `daily_logs`
-- [ ] Tool: `get_summary_stats()` — returns aggregated stats (smoke rate, avg mood, etc.)
-- [ ] Tool: `write_insight(type, content, supporting_data, days_analyzed)` — inserts to `pattern_insights`
-- [ ] Tool: `get_insights()` — returns all current pattern insights
-- [ ] Claude Code can connect to the MCP server and call all tools
+- [ ] `mcp/` package scaffolded with `@modelcontextprotocol/sdk` and its own `package.json`
+- [ ] MCP server connects to same SQLite DB as the backend (reads `DATABASE_URL` from env)
+- [ ] MCP server registered in `.claude/settings.json` so Claude Code connects over stdio
+- [ ] Tool: `get_logs({ days })` — returns last N days of `daily_logs`
+- [ ] Tool: `get_summary_stats({ days })` — smoke rate, avg mood, avg focus/sleep, mood split by smoke/clean
+- [ ] Tool: `write_insight({ type, content, supportingData, daysAnalyzed })` — inserts to `pattern_insights`
+- [ ] Tool: `get_insights()` — returns all rows from `pattern_insights`
+- [ ] Tool: `delete_insight({ id })` — removes a single insight by id (for targeted cleanup only)
 - [ ] I manually test by asking Claude to analyze my real data and write 3 insights
+
+**Constraints:**
+- Insights are permanent — no bulk clear, no auto-expiry
+- All analysis is manual (I trigger it by talking to Claude)
+- MCP server is only started when I'm doing analysis, not as a persistent daemon
 
 ---
 
@@ -103,33 +100,46 @@ No new features until this milestone is hit. If something is annoying during tho
 **Goal:** The app shows Claude's written insights.
 
 **Done when:**
-- [ ] Reality Mirror screen reads from `pattern_insights` table
-- [ ] Each insight shows: content + generated_at + days_analyzed
+- [ ] `/mirror` route reads from `pattern_insights` via GET /api/insights
+- [ ] Each insight shows: content, type, generated_at, days_analyzed
+- [ ] Insights ordered by generated_at desc (newest first)
 - [ ] Empty state: "No insights yet. Ask Claude to analyze your data."
-- [ ] Insights can be cleared/refreshed (delete all, then ask Claude again)
 - [ ] Mobile layout clean
+- [ ] Link to Mirror from check-in screen
+
+**What NOT to do:** No delete button in the UI — deletions happen via Claude calling `delete_insight`.
 
 ---
 
-## Phase 6 — Trigger Logging (V2)
+## Phase 6 — Trigger Logging
 
 **Goal:** I can log an urge when I feel it, in the moment.
 
 **Done when:**
 - [ ] Quick-access button on main screen ("Log urge")
 - [ ] Single tap to select trigger type: bored / stressed / alone / habit
-- [ ] Optional: did you smoke? (fill in after)
+- [ ] Optional note field
+- [ ] Optional "did you smoke?" toggle (can be filled in after the fact)
 - [ ] Saves to `trigger_events`
-- [ ] MCP `get_trigger_events(days)` tool added so Claude can include this in analysis
+- [ ] MCP tool `get_trigger_events({ days })` added so Claude can include this in analysis
+
+---
+
+## Phase 7 — Risk Score
+
+**Goal:** Claude writes a daily risk score that I can see alongside my log.
+
+**Done when:**
+- [ ] MCP tool `write_risk_score({ date, score, reasoning })` inserts a special `pattern_insights` row with `type = "risk_score"`
+- [ ] Score is 1–10 (10 = high risk of smoking)
+- [ ] Score visible on the weekly table view and/or check-in screen
+- [ ] Claude produces it by calling `get_logs` + `get_trigger_events` then writing the score
 
 ---
 
 ## Parking Lot (Not Scheduled)
 
-These are ideas that came up but have no phase assigned yet:
-
 - Monthly calendar view
 - "You vs You" best/worst 5 days comparison screen
-- Risk score display (Claude writes it to `pattern_insights` as a special type)
 - Export to CSV
 - PWA install prompt
