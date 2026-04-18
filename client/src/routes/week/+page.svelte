@@ -111,7 +111,9 @@
 										{log.smoked ? '●' : '–'}
 									</td>
 									<td class="py-2.5 pr-4 text-center font-mono">{log.focusHours}h</td>
-									<td class="py-2.5 text-center font-mono">{log.sleepHours}h</td>
+									<td class="py-2.5 text-center font-mono">
+						{#if log.sleepHours != null}{log.sleepHours}h{:else}<span class="text-zinc-300 dark:text-zinc-700">—</span>{/if}
+					</td>
 								{:else}
 									<td class="py-2.5 pr-4 text-center text-zinc-300 dark:text-zinc-700 font-mono">—</td>
 									<td class="py-2.5 pr-4 text-center text-zinc-300 dark:text-zinc-700">—</td>
@@ -139,7 +141,7 @@
 						Avg focus {avg(loggedRows.map((l) => l.focusHours))}h
 					</p>
 					<p class="text-xs text-zinc-400 dark:text-zinc-600">
-						Avg sleep {avg(loggedRows.map((l) => l.sleepHours))}h
+						Avg sleep {avg(loggedRows.map((l) => l.sleepHours).filter((v): v is number => v != null))}h
 					</p>
 				</div>
 			{:else}

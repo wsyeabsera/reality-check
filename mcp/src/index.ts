@@ -1,9 +1,9 @@
+import { createClient } from '@libsql/client';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { createClient } from '@libsql/client';
-import { drizzle } from 'drizzle-orm/libsql';
 import { desc, eq, gte } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/libsql';
 import * as schema from '../../server/src/db/schema';
 
 const client = createClient({
@@ -24,13 +24,18 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 			inputSchema: {
 				type: 'object' as const,
 				properties: {
-					days: { type: 'number', description: 'How many days back to fetch (max 365)', default: 30 },
+					days: {
+						type: 'number',
+						description: 'How many days back to fetch (max 365)',
+						default: 30,
+					},
 				},
 			},
 		},
 		{
 			name: 'get_summary_stats',
-			description: 'Returns aggregated stats across the last N days: smoke rate, avg mood, avg focus/sleep, mood split by smoke vs clean days.',
+			description:
+				'Returns aggregated stats across the last N days: smoke rate, avg mood, avg focus/sleep, mood split by smoke vs clean days.',
 			inputSchema: {
 				type: 'object' as const,
 				properties: {
@@ -44,7 +49,11 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
 			inputSchema: {
 				type: 'object' as const,
 				properties: {
-					type: { type: 'string', description: 'Category — e.g. smoking_trigger, mood_correlation, focus_pattern, risk_score' },
+					type: {
+						type: 'string',
+						description:
+							'Category — e.g. smoking_trigger, mood_correlation, focus_pattern, risk_score',
+					},
 					content: { type: 'string', description: 'Human-readable insight text' },
 					supportingData: { type: 'object', description: 'Raw stats backing the insight' },
 					daysAnalyzed: { type: 'number', description: 'Number of days of data used' },
@@ -107,8 +116,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 		const smokeLogs = logs.filter((l) => l.smoked);
 		const cleanLogs = logs.filter((l) => !l.smoked);
 
-		const countWhere = <T>(arr: T[], pred: (v: T) => boolean) =>
-			arr.filter(pred).length;
+		const countWhere = <T>(arr: T[], pred: (v: T) => boolean) => arr.filter(pred).length;
 
 		return {
 			content: [
@@ -121,7 +129,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 							smokeRate: logs.length ? +(smokeLogs.length / logs.length).toFixed(2) : null,
 							avgMood: avg(logs.map((l) => l.mood)),
 							avgFocusHours: avg(logs.map((l) => l.focusHours)),
-							avgSleepHours: avg(logs.map((l) => l.sleepHours)),
+							avgSleepHours: avg(
+								logs.map((l) => l.sleepHours).filter((v): v is number => v != null)
+							),
 							moodOnSmokeDays: avg(smokeLogs.map((l) => l.mood)),
 							moodOnCleanDays: avg(cleanLogs.map((l) => l.mood)),
 							exercise: {

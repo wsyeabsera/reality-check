@@ -9,7 +9,7 @@ export const dailyLogs = sqliteTable('daily_logs', {
 	wasWorthIt: integer('was_worth_it', { mode: 'boolean' }),
 	mood: integer('mood').notNull(), // 1–10
 	focusHours: real('focus_hours').notNull(),
-	sleepHours: real('sleep_hours').notNull(),
+	sleepHours: real('sleep_hours'), // nullable — filled next morning via PATCH
 	social: text('social').notNull(), // none | low | good
 	exercise: text('exercise').notNull(), // none | light | solid
 	alcohol: text('alcohol').notNull(), // none | light | heavy

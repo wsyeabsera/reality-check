@@ -9,7 +9,7 @@ export interface DailyLog {
 	wasWorthIt: boolean | null;
 	mood: number;
 	focusHours: number;
-	sleepHours: number;
+	sleepHours: number | null;
 	social: 'none' | 'low' | 'good';
 	exercise: 'none' | 'light' | 'solid';
 	alcohol: 'none' | 'light' | 'heavy';
@@ -24,12 +24,26 @@ async function json<T>(res: Response): Promise<T> {
 	return res.json();
 }
 
-export async function getToday(): Promise<{ log: DailyLog | null; mode: 'edit' | 'prefill' }> {
+export async function getToday(): Promise<{
+	log: DailyLog | null;
+	mode: 'edit' | 'prefill';
+	pendingSleepDate: string | null;
+}> {
 	return json(await fetch(`${BASE}/log/today`));
 }
 
+export async function patchSleep(date: string, sleepHours: number): Promise<{ log: DailyLog }> {
+	return json(
+		await fetch(`${BASE}/log/${date}`, {
+			method: 'PATCH',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ sleepHours }),
+		})
+	);
+}
+
 export async function saveLog(
-	data: Omit<DailyLog, 'id' | 'createdAt'>
+	data: Omit<DailyLog, 'id' | 'createdAt' | 'sleepHours'>
 ): Promise<{ log: DailyLog; created: boolean }> {
 	return json(
 		await fetch(`${BASE}/log`, {
