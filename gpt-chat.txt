@@ -1,0 +1,306 @@
+# Reality Dashboard (Brutally Honest Version)
+
+## 🎯 Core Idea
+
+A personal dashboard that tracks daily behavior and exposes patterns honestly—without motivation fluff or sugarcoating.
+
+The goal is not to feel good.
+The goal is to **see reality clearly and change behavior based on data**.
+
+---
+
+## 🧠 Core Philosophy
+
+* No fluff
+* No fake motivation
+* No hiding patterns
+* Show consequences, not feelings
+* Low friction (must take <30 seconds daily)
+
+If logging becomes annoying → the system fails.
+
+---
+
+## 🧱 V1 Features (Must Have)
+
+### 1. Daily Check-In (Single Screen)
+
+Inputs:
+
+* Smoked? (yes/no)
+* Mood (1–10)
+* Focus hours
+* Sleep (hours)
+* Social (none / low / good)
+* Exercise (none / light / solid)
+* Alcohol (no / 1–2 / 3+)
+
+Optional:
+
+* One-line note
+
+#### Rule:
+
+If `smoked = yes` → ask:
+
+> “Was it worth it?” (yes/no)
+
+---
+
+### 2. Instant Feedback (After Logging)
+
+Show comparisons like:
+
+* “You slept 2h less than yesterday”
+* “You worked 3h more”
+* “Last time you had this mood → you smoked later”
+
+---
+
+### 3. Reality Mirror (Core Feature)
+
+Examples:
+
+* “You said it wasn’t worth it 4 out of last 5 times.”
+* “You usually smoke on days with <2h focus.”
+* “Today matches your bad pattern.”
+
+No emojis. No motivation.
+
+---
+
+### 4. Weekly Pattern Report
+
+Examples:
+
+* “80% of your smoking happens when you’re alone.”
+* “Your mood is lower on smoking days.”
+* “No high-focus day followed a smoking night.”
+
+---
+
+### 5. You vs You Comparison
+
+Compare:
+
+* Best 5 days
+* Worst 5 days
+
+Show differences:
+
+* Sleep
+* Focus
+* Smoking presence
+
+Example:
+
+> Best days: 0 smoking, 5.2h focus
+> Worst days: 80% smoking, low focus
+
+---
+
+### 6. Simple Weekly Table View
+
+| Day | Mood | Smoke | Focus | Sleep |
+| --- | ---- | ----- | ----- | ----- |
+
+Goal:
+Spot patterns visually.
+
+---
+
+### 7. Anti-BS Guard
+
+If a day is skipped:
+
+> “You didn’t log yesterday. These are usually your worst days.”
+
+---
+
+### 8. Minimal Journal
+
+One question:
+
+> “What actually happened today?”
+
+Keep it raw and short.
+
+---
+
+## 🤖 V2 Features (After Data Exists)
+
+### 1. Pattern Detection Agent
+
+Automatically detect:
+
+* Smoking triggers
+* Mood correlations
+* Behavior loops
+
+---
+
+### 2. Risk Prediction
+
+Example:
+
+> “Risk of smoking today: 72%”
+
+Based on:
+
+* sleep
+* mood
+* recent patterns
+
+---
+
+### 3. Trigger Logging (On Demand)
+
+Only when user feels urge:
+
+* bored?
+* stressed?
+* alone?
+* habit?
+
+---
+
+### 4. Consequence Tracking
+
+Example:
+
+> “Last 3 times you smoked → next day focus dropped by 40%”
+
+---
+
+## ⚙️ UX Rules (Critical)
+
+* One screen only
+* No scrolling
+* Pre-fill yesterday’s values
+* Logging time: <30 seconds
+* One daily reminder (evening)
+
+---
+
+## 🚫 What NOT to Do
+
+* Don’t track too many things
+* Don’t add complex journaling
+* Don’t gamify heavily
+* Don’t add diet tracking in detail
+* Don’t try to “fix everything”
+
+Focus:
+👉 Behavior → Pattern → Awareness
+
+---
+
+## 🧠 Data Model (Simple V1)
+
+### Table: `daily_logs`
+
+Fields:
+
+* id
+* date
+* smoked (boolean)
+* was_worth_it (boolean, nullable)
+* mood (int 1–10)
+* focus_hours (float)
+* sleep_hours (float)
+* social (enum)
+* exercise (enum)
+* alcohol (enum)
+* note (text)
+
+---
+
+## 🏗️ Tech Stack (Simple)
+
+* Next.js (TypeScript)
+* Basic DB (Postgres or SQLite)
+* Minimal API routes
+* No agents at start
+
+Add later:
+
+* embeddings
+* ML models
+* agent system
+
+---
+
+## 🧪 Future ML Ideas
+
+* Logistic regression:
+
+  * predict smoking probability
+* Correlation analysis:
+
+  * alcohol + sleep → behavior
+* Weekly AI summaries
+
+---
+
+## 🎯 Project Goal
+
+This is not a product.
+
+This is:
+
+> A system that makes it hard to lie to yourself.
+
+---
+
+## 🧭 Naming Options
+
+Top choices:
+
+* GroundTruth (recommended)
+* Reality Check
+
+Avoid:
+
+* motivational names
+* startup-style names
+
+---
+
+## ⚠️ Final Rule
+
+This only works if:
+
+* You log even on bad days
+* You don’t fake inputs
+
+If you lie → the system becomes useless.
+
+---
+
+## 🚀 Build Strategy
+
+Do NOT overbuild.
+
+### Step 1:
+
+* Build UI (single page)
+* Hardcode inputs
+
+### Step 2:
+
+* Save to DB
+
+### Step 3:
+
+* Add simple stats
+
+### Step 4:
+
+* Add pattern detection later
+
+---
+
+## 🧠 Guiding Principle
+
+> Simple enough to use daily
+> Honest enough to make you uncomfortable

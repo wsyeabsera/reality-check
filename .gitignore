@@ -1,0 +1,30 @@
+# dependencies
+node_modules/
+
+# bun
+bun.lock
+
+# env files
+.env
+.env.*
+!.env.example
+
+# sqlite databases
+*.db
+*.db-shm
+*.db-wal
+
+# drizzle migrations (push-based workflow)
+server/drizzle/
+
+# svelte / vite
+client/.svelte-kit/
+client/build/
+client/.output/
+
+# claude
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db

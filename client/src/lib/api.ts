@@ -1,0 +1,47 @@
+const BASE = `${import.meta.env.VITE_API_URL}/api`;
+
+export interface DailyLog {
+	id: string;
+	date: string;
+	smoked: boolean;
+	wasWorthIt: boolean | null;
+	mood: number;
+	focusHours: number;
+	sleepHours: number;
+	social: 'none' | 'low' | 'good';
+	exercise: 'none' | 'light' | 'solid';
+	alcohol: 'none' | 'light' | 'heavy';
+	ate: 'poor' | 'okay' | 'good';
+	smokeCount: number | null;
+	note: string | null;
+	createdAt: number;
+}
+
+async function json<T>(res: Response): Promise<T> {
+	if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+	return res.json();
+}
+
+export async function getToday(): Promise<{ log: DailyLog | null; mode: 'edit' | 'prefill' }> {
+	return json(await fetch(`${BASE}/log/today`));
+}
+
+export async function saveLog(
+	data: Omit<DailyLog, 'id' | 'createdAt'>
+): Promise<{ log: DailyLog; created: boolean }> {
+	return json(
+		await fetch(`${BASE}/log`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(data),
+		})
+	);
+}
+
+export async function getFeedback(): Promise<{ statements: string[] }> {
+	return json(await fetch(`${BASE}/stats/feedback`));
+}
+
+export async function getWeek(): Promise<{ logs: DailyLog[] }> {
+	return json(await fetch(`${BASE}/stats/week`));
+}
