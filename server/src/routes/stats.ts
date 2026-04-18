@@ -115,9 +115,7 @@ statsRoutes.get('/feedback', async (c) => {
 			const avg = +(pastCounts.reduce((s, n) => s + n, 0) / pastCounts.length).toFixed(1);
 			const diff = today.smokeCount - avg;
 			if (Math.abs(diff) >= 1) {
-				statements.push(
-					`You smoked ${today.smokeCount} today. Your recent average is ${avg}.`
-				);
+				statements.push(`You smoked ${today.smokeCount} today. Your recent average is ${avg}.`);
 			}
 		}
 	}
@@ -127,8 +125,12 @@ statsRoutes.get('/feedback', async (c) => {
 		const exerciseDays = history.filter((l) => l.exercise !== 'none');
 		const noExerciseDays = history.filter((l) => l.exercise === 'none');
 		if (exerciseDays.length >= 2 && noExerciseDays.length >= 2) {
-			const avgMoodEx = +(exerciseDays.reduce((s, l) => s + l.mood, 0) / exerciseDays.length).toFixed(1);
-			const avgMoodNo = +(noExerciseDays.reduce((s, l) => s + l.mood, 0) / noExerciseDays.length).toFixed(1);
+			const avgMoodEx = +(
+				exerciseDays.reduce((s, l) => s + l.mood, 0) / exerciseDays.length
+			).toFixed(1);
+			const avgMoodNo = +(
+				noExerciseDays.reduce((s, l) => s + l.mood, 0) / noExerciseDays.length
+			).toFixed(1);
 			const gap = +(avgMoodEx - avgMoodNo).toFixed(1);
 			if (Math.abs(gap) >= 1) {
 				statements.push(
@@ -145,9 +147,7 @@ statsRoutes.get('/feedback', async (c) => {
 			const smokedOnNoSocial = noSocialDays.filter((l) => l.smoked).length;
 			const rate = Math.round((smokedOnNoSocial / noSocialDays.length) * 100);
 			if (rate >= 60) {
-				statements.push(
-					`You smoked on ${rate}% of days with no social interaction.`
-				);
+				statements.push(`You smoked on ${rate}% of days with no social interaction.`);
 			}
 		}
 	}

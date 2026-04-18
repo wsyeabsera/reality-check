@@ -33,8 +33,7 @@ logRoutes.get('/today', async (c) => {
 	const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 
 	const yesterdayLog = await db.query.dailyLogs.findFirst({ where: eq(dailyLogs.date, yesterday) });
-	const pendingSleepDate =
-		yesterdayLog && yesterdayLog.sleepHours == null ? yesterday : null;
+	const pendingSleepDate = yesterdayLog && yesterdayLog.sleepHours == null ? yesterday : null;
 
 	const todayLog = await db.query.dailyLogs.findFirst({ where: eq(dailyLogs.date, today) });
 	if (todayLog) return c.json({ log: todayLog, mode: 'edit', pendingSleepDate });
