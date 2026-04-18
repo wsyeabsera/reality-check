@@ -1,0 +1,18 @@
+{
+  "name": "mcp",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "bun src/index.ts",
+    "dev": "DATABASE_URL=file:../server/reality-check-dev.db bun src/index.ts"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.17.2",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "drizzle-orm": "^0.45.2"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

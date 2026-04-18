@@ -23,6 +23,6 @@
 		}
 	},
 	"files": {
-		"includes": ["server/src/**/*.ts", "client/src/**/*.ts"]
+		"includes": ["server/src/**/*.ts", "client/src/**/*.ts", "mcp/src/**/*.ts"]
 	}
 }

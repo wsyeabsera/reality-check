@@ -100,5 +100,51 @@ statsRoutes.get('/feedback', async (c) => {
 		statements.push(`You've slept under 6h for ${lowSleepStreak} days in a row.`);
 	}
 
-	return c.json({ statements: statements.slice(0, 4) });
+	// smokeCount vs recent average
+	if (today.smoked && today.smokeCount != null) {
+		const pastCounts = history
+			.filter((l) => l.smoked && l.smokeCount != null)
+			.map((l) => l.smokeCount as number);
+		if (pastCounts.length >= 2) {
+			const avg = +(pastCounts.reduce((s, n) => s + n, 0) / pastCounts.length).toFixed(1);
+			const diff = today.smokeCount - avg;
+			if (Math.abs(diff) >= 1) {
+				statements.push(
+					`You smoked ${today.smokeCount} today. Your recent average is ${avg}.`
+				);
+			}
+		}
+	}
+
+	// exercise vs no-exercise mood gap
+	if (history.length >= 4) {
+		const exerciseDays = history.filter((l) => l.exercise !== 'none');
+		const noExerciseDays = history.filter((l) => l.exercise === 'none');
+		if (exerciseDays.length >= 2 && noExerciseDays.length >= 2) {
+			const avgMoodEx = +(exerciseDays.reduce((s, l) => s + l.mood, 0) / exerciseDays.length).toFixed(1);
+			const avgMoodNo = +(noExerciseDays.reduce((s, l) => s + l.mood, 0) / noExerciseDays.length).toFixed(1);
+			const gap = +(avgMoodEx - avgMoodNo).toFixed(1);
+			if (Math.abs(gap) >= 1) {
+				statements.push(
+					`Your mood averages ${avgMoodEx} on days you exercise vs ${avgMoodNo} when you don't.`
+				);
+			}
+		}
+	}
+
+	// social isolation + smoking
+	if (today.smoked && today.social === 'none' && history.length >= 4) {
+		const noSocialDays = history.filter((l) => l.social === 'none');
+		if (noSocialDays.length >= 3) {
+			const smokedOnNoSocial = noSocialDays.filter((l) => l.smoked).length;
+			const rate = Math.round((smokedOnNoSocial / noSocialDays.length) * 100);
+			if (rate >= 60) {
+				statements.push(
+					`You smoked on ${rate}% of days with no social interaction.`
+				);
+			}
+		}
+	}
+
+	return c.json({ statements: statements.slice(0, 5) });
 });

@@ -26,14 +26,23 @@ A personal daily behavior tracking dashboard. Single user (me). The goal is not 
 
 | Layer | Choice |
 |---|---|
-| Frontend | Svelte 5 (Runes reactivity) |
-| Routing | TanStack Router (file-based, fully typed) |
-| Styling | Tailwind v4 + shadcn-svelte |
+| Frontend | Svelte 5 (Runes reactivity) + SvelteKit |
+| Styling | Tailwind v4 (class-based dark mode) |
 | Linting | Biome (replaces ESLint + Prettier) |
-| Backend | Bun runtime + tRPC |
+| Backend | Bun runtime + Hono |
 | ORM | Drizzle ORM |
-| Database | Turso (libSQL / SQLite) |
-| AI Layer | MCP server exposing DB tools → Claude writes pattern insights manually |
+| Database | SQLite (local file, dev/prod split by env) |
+| AI Layer | MCP server (`mcp/` workspace package) → Claude writes pattern insights manually |
+
+## Monorepo Structure
+
+```
+reality-check/
+├── client/    # Svelte 5 + SvelteKit frontend
+├── server/    # Bun + Hono backend
+├── mcp/       # MCP server — own Bun workspace package (V2)
+└── docs/
+```
 
 ## Database Tables
 
@@ -43,7 +52,7 @@ The core log. One row per day.
 | Field | Type | Notes |
 |---|---|---|
 | id | text (uuid) | primary key |
-| date | date | unique, one per day |
+| date | text | unique, YYYY-MM-DD |
 | smoked | boolean | |
 | was_worth_it | boolean | nullable, only set if smoked = true |
 | mood | integer | 1–10 |
@@ -53,19 +62,19 @@ The core log. One row per day.
 | exercise | text | enum: none / light / solid |
 | alcohol | text | enum: none / light / heavy |
 | ate | text | enum: poor / okay / good |
-| smokeCount | integer | nullable, only set if smoked = true |
+| smoke_count | integer | nullable, only set if smoked = true |
 | note | text | nullable, one-line |
 | created_at | timestamp | |
 
 ### `pattern_insights`
-Written by Claude via MCP tools. Read-only from the app's perspective.
+Written by Claude via MCP tools. Read-only from the app's perspective. **Permanent — never auto-deleted.**
 
 | Field | Type | Notes |
 |---|---|---|
 | id | text (uuid) | primary key |
-| type | text | e.g. "smoking_trigger", "mood_correlation", "focus_pattern" |
+| type | text | e.g. "smoking_trigger", "mood_correlation", "risk_score" |
 | content | text | the human-readable insight |
-| supporting_data | jsonb | raw stats that back the insight |
+| supporting_data | json | raw stats that back the insight |
 | generated_at | timestamp | |
 | days_analyzed | integer | how many days of data were used |
 
@@ -82,36 +91,42 @@ V2 only. On-demand urge logging.
 
 ## V1 Scope (Hardcoded)
 
-These fields are fixed. No user configuration. No adding/removing fields.
+Fields are fixed. No user configuration.
 
-Tracked per day: smoked, was_worth_it, mood, focus_hours, sleep_hours, social, exercise, alcohol, note.
+Tracked per day: smoked, was_worth_it, smoke_count, mood, focus_hours, sleep_hours, social, exercise, alcohol, ate, note.
 
 V1 features: daily check-in, instant post-log feedback, weekly table view.
 V1 is done when I have used it for 7 consecutive real days.
 
 ## V2 Scope (After Real Data Exists)
 
-- Reality Mirror: pattern insight display (powered by Claude via MCP)
-- MCP server: exposes `daily_logs` read tools + `pattern_insights` write tools
-- Trigger logging: on-demand urge capture
-- Risk prediction: Claude-computed, written to `pattern_insights`
+- MCP server (`mcp/` package) exposing DB read/write tools to Claude Code
+- Reality Mirror: pattern insight display (app reads `pattern_insights`)
+- Trigger logging: on-demand urge capture to `trigger_events`
+- Risk score: Claude writes a `type = "risk_score"` insight per analysis session
 
 ## MCP Pattern Detection Flow
 
 1. I ask Claude to analyze my data
-2. Claude calls MCP tools to read `daily_logs`
+2. Claude calls MCP tools to read `daily_logs` (and `trigger_events` in V2)
 3. Claude identifies patterns, correlations, triggers
-4. Claude writes structured rows to `pattern_insights` via MCP write tool
+4. Claude writes structured rows to `pattern_insights` via `write_insight` tool
 5. The app reads and displays `pattern_insights` — no AI logic in the UI
 
 Trigger: always manual. Never automated.
+
+## Insight Rules
+
+- Insights are permanent — no bulk delete, no auto-expiry
+- Claude can delete individual stale insights via `delete_insight({ id })`
+- The app UI never exposes a delete button
 
 ## Coding Standards
 
 - TypeScript everywhere, strict mode
 - Biome for formatting and linting — no ESLint, no Prettier
 - Drizzle schema is the source of truth for types
-- tRPC procedures are the only API surface — no raw REST routes
+- Hono routes are the only API surface — no tRPC
 - No comments unless the WHY is non-obvious
 - No feature flags, no backwards-compat shims
 - No error handling for impossible cases
